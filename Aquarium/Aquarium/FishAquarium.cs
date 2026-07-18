@@ -18,7 +18,7 @@ namespace Aquarium
         }
     }
 
-    class Fish
+    abstract class Fish
     {
 
         public Fish(int age, string name, int maxAge)
@@ -125,15 +125,6 @@ namespace Aquarium
         {
             _aquarium = new Aquarium(maxSlots);
             _userUtils = new UserUtils();
-
-            _names = new string[]
-               {
-                "карась","горбуша","карп"
-                 ,"плотва","яззь","скумбрия"
-                ,"форель","рыба-клоун","камбала"
-                           ,"бычок"
-                }
-            ;
         }
 
         public void Run()
@@ -197,11 +188,29 @@ namespace Aquarium
                 int index = _userUtils.GetRandomValue(0, _names.Length);
                 int age = _userUtils.GetRandomValue(0, 7);
                 int maxAge = _userUtils.GetRandomValue(8, 12);
-                Fish fish = new Fish(age, _names[index], maxAge);
                 _aquarium.TryAddFish(fish);
             }
         }
+        class Karas : Fish
+        {
+            public Karas(int age, string name, int maxAge) : base(age, name, maxAge)
+            {
+            }
+        }
 
+        class Bychok : Fish
+        {
+            public Bychok(int age, string name, int maxAge) : base(age, name, maxAge)
+            {
+            }
+        }
+
+        class Skumbriya : Fish
+        {
+            public Skumbriya(int age, string name, int maxAge) : base(age, name, maxAge)
+            {
+            }
+        }
         private int AskFishIndexToRemove()
         {
             while (true)
@@ -283,4 +292,9 @@ namespace Aquarium
             return _random.Next(min, max);
         }
     }
+}
+public interface IGrowable
+{
+    int Age; // поле
+    void Grow();
 }
