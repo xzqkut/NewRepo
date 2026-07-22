@@ -1,9 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Security.Cryptography.X509Certificates;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Zoo
 {
@@ -22,158 +18,81 @@ namespace Zoo
         Female
     }
 
-    abstract class Animal
+    class SpeciesInfo
     {
-        public string AnimalType { get; private set; }
+        public SpeciesInfo(string species, string typeConsuming, string sound, string male, string female=null)
+        {
+            Species = species;
+            TypeConsuming = typeConsuming;
+            Sound = sound;
+            Male = male;
+            Female = female ?? male;
+        }
+        public string Species { get; private set; }
         public string TypeConsuming { get; private set; }
+        public string Sound { get; private set; }
+        public string Male { get; private set; }
+        public string Female {  get; private set; }
+
+        public string GetNameByGender(TypeGender gender)
+        {
+            return gender == TypeGender.Male ? Male : Female;
+        }
+    }
+
+class Animal
+    {
+        public Animal(string speciesName, TypeGender gender)
+        {
+            Info=_speciesInfo[speciesName];
+            Gender = gender;
+        }
+
+        private static Dictionary<string,SpeciesInfo> _speciesInfo = new Dictionary<string, SpeciesInfo>
+        {
+            { "Лев", new SpeciesInfo("Лев", "Плотоядный", "Рычит", "Лев", "Львица") },
+            { "Попугай", new SpeciesInfo("Попугай", "Травоядный", "Весело клекочет","Попугай") },
+            { "Обезьяна", new SpeciesInfo("Обезьяна", "Травоядный", "Ooh ooh aah aah","Обезьяна","Горила") },
+            { "Слон", new SpeciesInfo("Слон", "Травоядный", "Громко трубит","Слон","Слониха") },
+            { "Морской лев", new SpeciesInfo("Морской лев", "Плотоядный", "Морской лев лает","Морской лев","Морская львица") }
+        };
 
         public TypeGender Gender { get; private set; }
 
-        public Animal(string animalType, string typeConsuming, TypeGender gender)
-        {
-            AnimalType = animalType;
-            TypeConsuming = typeConsuming;
-            Gender = gender;
-        }
-        public abstract string MakeSound();
+       public SpeciesInfo Info { get; private set; }
 
-        public abstract Animal CreateNew(TypeGender gender);
-
-        public virtual string GetGenderName()
-        {
-            return AnimalType;
-        }
     }
 
-    class Lion : Animal
-    {
-
-        public Lion(TypeGender gender = TypeGender.Male) : base("Лев", "Плотоядный", gender)
-        {
-        }
-
-        public override string MakeSound()
-        {
-            return "Рычит";
-        }
-
-        public override Animal CreateNew(TypeGender gender)
-        {
-            return new Lion(gender);
-        }
-
-        public override string GetGenderName()
-        {
-            return Gender == TypeGender.Male ? "Лев" : "Львица";
-        }
-    }
-
-    class Parrot : Animal
-    {
-        public Parrot(TypeGender gender = TypeGender.Male) : base("Попугай", "Травоядный", gender)
-        {
-        }
-
-        public override string MakeSound()
-        {
-            return "Весело клекочет";
-        }
-
-        public override Animal CreateNew(TypeGender gender)
-        {
-            return new Parrot(gender);
-        }
-    }
-    class Monkey : Animal
-    {
-        public Monkey(TypeGender gender = TypeGender.Male) : base("Обезьяна", "Травоядный", gender)
-        {
-        }
-
-        public override string MakeSound()
-        {
-            return "Ooh ooh aah aah";
-        }
-
-        public override Animal CreateNew(TypeGender gender)
-        {
-            return new Monkey(gender);
-        }
-
-        public override string GetGenderName()
-        {
-            return Gender == TypeGender.Male ? "Обезьяна" : "Горила";
-        }
-    }
-
-    class Elephant : Animal
-    {
-        public Elephant(TypeGender gender = TypeGender.Male) : base("Слон", "Травоядный", gender)
-        {
-        }
-
-        public override string MakeSound()
-        {
-            return "Громко трубит";
-        }
-
-        public override Animal CreateNew(TypeGender gender)
-        {
-            return new Elephant(gender);
-        }
-
-        public override string GetGenderName()
-        {
-            return Gender == TypeGender.Male ? "Слон" : "Слониха";
-        }
-    }
-
-    class SeeLion : Animal
-    {
-        public SeeLion(TypeGender gender = TypeGender.Male) : base("Морской лев", "Плотоядный", gender)
-        {
-        }
-        public override string MakeSound()
-        {
-            return "Морской лев лает";
-        }
-
-        public override Animal CreateNew(TypeGender gender)
-        {
-            return new SeeLion(gender);
-        }
-    }
 
     class Enclosure
     {
-        private List<Animal> animals;
-        public int maxCapacity = 5;
-        public int minCapacity = 1;
-        public Enclosure()
+        private List<Animal> _animals;
+        private int _maxCapacity = 5;
+        private int _minCapacity = 1;
+        private string _speciesName;
+
+        public Enclosure(string speciesName)
         {
-            animals = new List<Animal>(maxCapacity);
+            _speciesName = speciesName;
+            _animals = new List<Animal>(_maxCapacity);
         }
 
-        public string SpeciesAnimal => animals.Count > 0 ? animals[0].AnimalType : "Пусто";
-        public void AddAnimal(Animal animal)
+        public string SpeciesAnimal => _speciesName;
+        public void AddAnimal()
         {
-            int animalCount = ZooUtils.GetRandomAnimalCount(minCapacity, maxCapacity);
+            int animalCount = ZooUtils.GetRandomAnimalCount(_minCapacity, _maxCapacity);
             for (int i = 0; i < animalCount; i++)
             {
-                animal = animal.CreateNew(ZooUtils.GetRandomAnimalGender());
-
-                animals.Add(animal);
-
+                Animal animal = new Animal(_speciesName, ZooUtils.GetRandomGender());
+                _animals.Add(animal);
             }
-
         }
       
         public void ShowAllAnimals()
         {
-            foreach (var animal in animals)
+            foreach (var animal in _animals)
             {
-                string sound = animal.MakeSound();
-                Console.WriteLine($"Имя: {animal.AnimalType}, Тип питания: {animal.TypeConsuming}, Пол: {animal.GetGenderName()}, Звук: {sound}");
+                Console.WriteLine($"Имя: {animal.Info.GetNameByGender(animal.Gender)}, Тип питания: {animal.Info.TypeConsuming}, Звук: {animal.Info.Sound}");
             }
         }
     }
@@ -191,26 +110,26 @@ namespace Zoo
         private int _maxEnclosures = 5;
         public ZooController()
         {
-            _enclosures = new List<Enclosure>();
+            _enclosures = new List<Enclosure>(_maxEnclosures);
 
-            var lionEnclosure = new Enclosure();
-            lionEnclosure.AddAnimal(new Lion());
+            var lionEnclosure = new Enclosure("Лев");
+            lionEnclosure.AddAnimal();
             AddEnclosure(lionEnclosure);
 
-            var parrotEnclosure = new Enclosure();
-            parrotEnclosure.AddAnimal(new Parrot());
+            var parrotEnclosure = new Enclosure("Попугай");
+            parrotEnclosure.AddAnimal();
             AddEnclosure(parrotEnclosure);
 
-            var monkeyEnclosure = new Enclosure();
-            monkeyEnclosure.AddAnimal(new Monkey());
+            var monkeyEnclosure = new Enclosure("Обезьяна");
+            monkeyEnclosure.AddAnimal();
             AddEnclosure(monkeyEnclosure);
 
-            var elephantEnclosure = new Enclosure();
-            elephantEnclosure.AddAnimal(new Elephant());
+            var elephantEnclosure = new Enclosure("Слон");
+            elephantEnclosure.AddAnimal();
             AddEnclosure(elephantEnclosure);
 
-            var sealEnclosure = new Enclosure();
-            sealEnclosure.AddAnimal(new SeeLion());
+            var sealEnclosure = new Enclosure("Морской лев");
+            sealEnclosure.AddAnimal();
             AddEnclosure(sealEnclosure);
 
         }
@@ -272,17 +191,16 @@ namespace Zoo
 
     static class ZooUtils
     {
-        private static Random random = new Random();
+        private static Random s_random = new Random();
 
         public static int GetRandomAnimalCount(int min, int max)
         {
-            return random.Next(min, max + 1);
+            return s_random.Next(min, max + 1);
         }
 
-        public static TypeGender GetRandomAnimalGender()
+        public static TypeGender GetRandomGender()
         {
-            return (TypeGender)random.Next(0, 2);
+            return (TypeGender)s_random.Next(0, 2);
         }
-
     }
 }
