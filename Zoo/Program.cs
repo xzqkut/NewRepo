@@ -7,7 +7,7 @@ namespace Zoo
     {
         static void Main(string[] args)
         {
-            ZooController zoo=new ZooController();
+           Zoo zoo = ZooFactory.Create();
             zoo.Run();
         }
     }
@@ -42,52 +42,27 @@ namespace Zoo
 
 class Animal
     {
-        public Animal(string speciesName, TypeGender gender)
+        public Animal(SpeciesInfo speciesInfo, TypeGender gender)
         {
-            Info=_speciesInfo[speciesName];
+            Info=speciesInfo;
             Gender = gender;
         }
 
-        private static Dictionary<string,SpeciesInfo> _speciesInfo = new Dictionary<string, SpeciesInfo>
-        {
-            { "Лев", new SpeciesInfo("Лев", "Плотоядный", "Рычит", "Лев", "Львица") },
-            { "Попугай", new SpeciesInfo("Попугай", "Травоядный", "Весело клекочет","Попугай") },
-            { "Обезьяна", new SpeciesInfo("Обезьяна", "Травоядный", "Ooh ooh aah aah","Обезьяна","Горила") },
-            { "Слон", new SpeciesInfo("Слон", "Травоядный", "Громко трубит","Слон","Слониха") },
-            { "Морской лев", new SpeciesInfo("Морской лев", "Плотоядный", "Морской лев лает","Морской лев","Морская львица") }
-        };
-
         public TypeGender Gender { get; private set; }
-
        public SpeciesInfo Info { get; private set; }
-
     }
-
 
     class Enclosure
     {
         private List<Animal> _animals;
-        private int _maxCapacity = 5;
-        private int _minCapacity = 1;
-        private string _speciesName;
-
-        public Enclosure(string speciesName)
+        
+        public Enclosure(List<Animal> animals, string name)
         {
-            _speciesName = speciesName;
-            _animals = new List<Animal>(_maxCapacity);
+            _animals = animals;
+            Name = name;
         }
 
-        public string SpeciesAnimal => _speciesName;
-        public void AddAnimal()
-        {
-            int animalCount = ZooUtils.GetRandomAnimalCount(_minCapacity, _maxCapacity);
-            for (int i = 0; i < animalCount; i++)
-            {
-                Animal animal = new Animal(_speciesName, ZooUtils.GetRandomGender());
-                _animals.Add(animal);
-            }
-        }
-      
+        public string Name { get; private set; }
         public void ShowAllAnimals()
         {
             foreach (var animal in _animals)
@@ -97,49 +72,53 @@ class Animal
         }
     }
 
-    class ZooController
+    static class ZooFactory
     {
-        const int CommandLionEnclosure = 1;
-        const int CommandParrotEnclosure = 2;
-        const int CommandMonkeyEnclosure = 3;
-        const int CommandElephantEnclosure = 4;
-        const int CommandSealEnclosure = 5;
+        private const int _maxCapacity = 5;
+        private const int _minCapacity = 1;
+
+        private static Dictionary<string, SpeciesInfo> _speciesInfo = new Dictionary<string, SpeciesInfo>
+        {
+            { "Лев", new SpeciesInfo("Лев", "Плотоядный", "Рычит", "Лев", "Львица") },
+            { "Попугай", new SpeciesInfo("Попугай", "Травоядный", "Весело клекочет","Попугай") },
+            { "Обезьяна", new SpeciesInfo("Обезьяна", "Травоядный", "Ooh ooh aah aah","Обезьяна","Горила") },
+            { "Слон", new SpeciesInfo("Слон", "Травоядный", "Громко трубит","Слон","Слониха") },
+            { "Морской лев", new SpeciesInfo("Морской лев", "Плотоядный", "Морской лев лает","Морской лев","Морская львица") }
+        };
+
+        public static Zoo Create()
+        {
+         List<Enclosure> enclosures = new List<Enclosure>();
+            enclosures.Add(new Enclosure(CreateAnimals("Лев"), "Вольер с львами"));
+            enclosures.Add(new Enclosure(CreateAnimals("Попугай"), "Вольер с попугаями"));
+            enclosures.Add(new Enclosure(CreateAnimals("Обезьяна"), "Вольер с обезьянами"));
+            enclosures.Add(new Enclosure(CreateAnimals("Слон"), "Вольер с слонами"));
+            enclosures.Add(new Enclosure(CreateAnimals("Морской лев"), "Вольер с морскими львами"));
+            return new Zoo(enclosures);
+        }
+
+        public static List<Animal> CreateAnimals(string speciesName)
+        {
+            List<Animal> animals = new List<Animal>();
+            int animalCount=ZooUtils.GetRandomAnimalCount(_minCapacity, _maxCapacity);
+            for(int i = 0; i < animalCount; i++)
+            {
+                Animal animal = new Animal(_speciesInfo[speciesName], ZooUtils.GetRandomGender());
+                animals.Add(animal);
+            }
+            return animals;
+        }
+    }
+
+    class Zoo
+    {
         const int CommandExit = 6;
 
         private List<Enclosure> _enclosures;
-        private int _maxEnclosures = 5;
-        public ZooController()
+
+        public Zoo(List<Enclosure> enclosures)
         {
-            _enclosures = new List<Enclosure>(_maxEnclosures);
-
-            var lionEnclosure = new Enclosure("Лев");
-            lionEnclosure.AddAnimal();
-            AddEnclosure(lionEnclosure);
-
-            var parrotEnclosure = new Enclosure("Попугай");
-            parrotEnclosure.AddAnimal();
-            AddEnclosure(parrotEnclosure);
-
-            var monkeyEnclosure = new Enclosure("Обезьяна");
-            monkeyEnclosure.AddAnimal();
-            AddEnclosure(monkeyEnclosure);
-
-            var elephantEnclosure = new Enclosure("Слон");
-            elephantEnclosure.AddAnimal();
-            AddEnclosure(elephantEnclosure);
-
-            var sealEnclosure = new Enclosure("Морской лев");
-            sealEnclosure.AddAnimal();
-            AddEnclosure(sealEnclosure);
-
-        }
-
-        public void AddEnclosure(Enclosure enclosure)
-        {
-            if (_enclosures.Count < _maxEnclosures)
-            {
-                _enclosures.Add(enclosure);
-            }
+            _enclosures = enclosures;
         }
 
         public void Run()
@@ -149,34 +128,30 @@ class Animal
             while(IsOpen)
             {
                 Console.WriteLine("Выберите вольер и подойдите к нему:");
-                Console.WriteLine($"{CommandLionEnclosure}. Лев");
-                Console.WriteLine($"{CommandParrotEnclosure}. Попугай");
-                Console.WriteLine($"{CommandMonkeyEnclosure}. Обезьяна");
-                Console.WriteLine($"{CommandElephantEnclosure}. Слон");
-                Console.WriteLine($"{CommandSealEnclosure}. Морской лев");
+                foreach (var enclosure in _enclosures)
+                {
+                    int index = _enclosures.IndexOf(enclosure) + 1;
+                    Console.WriteLine($"{index}. {enclosure.Name}");
+                }
                 Console.WriteLine($"{CommandExit}. Выйти из программы");
 
                 string input = Console.ReadLine();
                 if (int.TryParse(input, out int value))
                 {
                     int index = value - 1;
-                    switch (value)
+                    if (input == CommandExit.ToString())
                     {
-                        case CommandLionEnclosure:
-                        case CommandParrotEnclosure:
-                        case CommandMonkeyEnclosure:
-                        case CommandElephantEnclosure:
-                        case CommandSealEnclosure:
-                            _enclosures[index].ShowAllAnimals();
-                            Console.WriteLine("Нажмите любую клавишу...");
-                            Console.ReadKey();
-                            break;
-                        case CommandExit:
-                            IsOpen = false;
-                            break;
-                        default:
-                            Console.WriteLine("Неверный ввод. Попробуйте снова.");
-                            break;
+                        IsOpen = false;
+                        Console.WriteLine("Выход из программы.");
+                    }
+                    else if (index >= 0 && index < _enclosures.Count)
+                    {
+                        Console.WriteLine($"Вы выбрали вольер: {_enclosures[index].Name}");
+                        _enclosures[index].ShowAllAnimals();
+                    }
+                    else
+                    {
+                        Console.WriteLine("Неверный ввод. Попробуйте снова.");
                     }
                 }
                 else
@@ -184,7 +159,6 @@ class Animal
                     Console.WriteLine("Неверный ввод. Попробуйте снова.");
                     continue;
                 }
-                
             }
         }
     }
